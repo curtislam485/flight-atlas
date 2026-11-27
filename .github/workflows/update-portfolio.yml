@@ -1,0 +1,46 @@
+name: Update portfolio submodule
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flight-atlas-portfolio
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'curtislam485/flight-atlas-demo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the portfolio
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: curtislam485/curtislam485.github.io
+          ref: master
+          fetch-depth: 0
+          path: portfolio
+          ssh-key: ${{ secrets.PORTFOLIO_DEPLOY_KEY }}
+
+      - name: Advance the Flight Atlas submodule
+        shell: bash
+        run: |
+          git -C portfolio submodule update --init --remote --checkout -- flight-atlas
+          git -C portfolio add -- flight-atlas
+          if git -C portfolio diff --cached --quiet; then
+            echo "The portfolio already points to the current viewer."
+            exit 0
+          fi
+          git -C portfolio config user.name 'github-actions[bot]'
+          git -C portfolio config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C portfolio commit -m 'Update Flight Atlas submodule'
+          if ! git -C portfolio push origin HEAD:master; then
+            git -C portfolio fetch origin master
+            git -C portfolio rebase FETCH_HEAD
+            git -C portfolio push origin HEAD:master
+          fi

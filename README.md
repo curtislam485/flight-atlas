@@ -22,3 +22,5 @@ python -m http.server 8000
 ```
 
 The public `seed.js` contains a fictional itinerary and a public airport directory. GitHub Pages serves the viewer from the portfolio’s `flight-atlas` submodule.
+
+Changes pushed to `main` advance the portfolio’s submodule and trigger a GitHub Pages build. You can also update the submodule manually from the [Actions tab](https://github.com/curtislam485/flight-atlas-demo/actions/workflows/update-portfolio.yml).
