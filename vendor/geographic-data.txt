@@ -1,0 +1,14 @@
+The map uses Natural Earth cartography (public domain).
+https://www.naturalearthdata.com/
+
+World and United States boundaries use the world-atlas and us-atlas
+distributions. The geographic source data is public domain.
+https://github.com/topojson/world-atlas
+https://github.com/topojson/us-atlas
+
+Airport locations and names are derived from OurAirports, distributed
+through the DataHub airport-codes dataset. OurAirports releases its data
+to the Public Domain. City labels for the original workbook follow its
+travel destinations.
+https://ourairports.com/data/
+https://github.com/datasets/airport-codes

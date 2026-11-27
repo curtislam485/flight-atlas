@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f9f5">
+  <title>Flight Atlas · Portfolio demo</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="seed.js"></script>
+  <script defer src="vendor/jszip.min.js"></script>
+  <script defer src="import.js"></script>
+  <script defer src="basemap-data.js"></script>
+  <script defer src="route-map.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5.5 6-2.5 6 3 6-2.5v15l-6 2.5-6-3-6 2.5zM9 3v15M15 6v15"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 19.5V5a2 2 0 0 1 2-2h12v15H7a2 2 0 0 0 0 4h12M9 7h6M9 11h4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M7.5 3v4m9-4v4m-13 3.5h17"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="m21 3-1 6-6 5 1 6-2.2 1-3-5.5-4 2-2 3-1.7-.5.8-4-1.4-3.4 1.7-1 3 2 4-3-5.5-4 1.3-2 7.2 2.7 4.8-3.9c1.2-.8 2.2-.9 3-.4Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.8a1.1 1.1 0 0 1 1.6-.9l12 7.2a1.1 1.1 0 0 1 0 1.8l-12 7.2A1.1 1.1 0 0 1 7 19.2Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="4.5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m7 6 8 6-8 6z" fill="currentColor" stroke="none"/><path d="M18 6v12" stroke-width="2.5"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="m17 6-8 6 8 6z" fill="currentColor" stroke="none"/><path d="M6 6v12" stroke-width="2.5"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5zM3 13l9 5 9-5"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="6" r="3"/><path d="M6 14v-3.5A4.5 4.5 0 0 1 10.5 6H15"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19.5 10c0 5.5-7.5 11-7.5 11S4.5 15.5 4.5 10a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.3" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15.4 15.4 4.6 4.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-4.5 5 4.5-5 4.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  </svg>
+  <header class="topbar">
+    <div class="nav-wrap">
+      <a class="wordmark" href="#map" aria-label="Flight Atlas home"><img src="icon.svg" alt="" width="36" height="36"><span>Flight Atlas</span></a>
+      <nav aria-label="Main navigation">
+        <a href="#map" id="nav-map" aria-current="page"><svg><use href="#i-map"/></svg>Flight map</a>
+        <a href="#logbook" id="nav-log"><svg><use href="#i-book"/></svg>Logbook</a>
+        <a href="../#other-projects">Portfolio</a>
+      </nav>
+      <button id="import-open" class="btn dark"><svg><use href="#i-upload"/></svg>Import data</button>
+    </div>
+  </header>
+  <main class="page">
+    <div class="page-intro">
+      <div><div class="eyebrow"><span class="orange-rule"></span>Sample flights</div><h1 id="page-title">Flight map</h1></div>
+      <label class="year-control"><svg><use href="#i-calendar"/></svg><select aria-label="Filter by departure year" id="year"><option value="">All years</option></select><svg class="chev"><use href="#i-chevron"/></svg></label>
+    </div>
+    <section id="map-view" aria-label="Flight map viewer">
+      <div class="workspace">
+        <article class="map-card">
+          <div class="map-frame">
+            <div id="map-canvas" aria-label="Interactive route map"></div>
+            <div class="map-caption"><span class="legend-stroke"></span>Selected flight<span class="legend-dash"></span>Other routes</div>
+            <div class="compass" aria-label="North"><b>N</b><svg viewBox="0 0 20 26" aria-hidden="true"><path d="m10 1 6.5 22-6.5-5-6.5 5Z" fill="#314843"/><path d="m10 1 0 17-6.5 5Z" fill="#9ea9a0"/></svg></div>
+            <div class="zoom-tools"><div><button id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button></div><button id="fit" title="Fit selected route" aria-label="Fit selected route"><svg><use href="#i-fit"/></svg></button></div>
+            <span class="map-distance" id="map-distance"></span>
+          </div>
+          <div class="player">
+            <div class="transport"><button id="previous" class="transport-side" title="Previous flight" aria-label="Previous flight"><svg><use href="#i-prev"/></svg></button><button id="play" class="play" aria-label="Play flights" title="Play flights"><svg><use href="#i-play"/></svg></button><button id="next" class="transport-side" title="Next flight" aria-label="Next flight"><svg><use href="#i-next"/></svg></button></div>
+            <div class="play-track"><div class="player-label"><strong>Flight playback</strong><span id="play-count"></span></div><input id="scrub" type="range" min="0" max="1000" value="400" aria-label="Position within selected flight"></div>
+            <button id="speed" class="speed" title="Change playback speed" aria-label="Playback speed 1 times">1×</button>
+          </div>
+        </article>
+        <aside class="list-card" aria-labelledby="list-title">
+          <div class="card-heading"><div class="log-icon"><svg><use href="#i-route"/></svg></div><h2 id="list-title">Flight sequence</h2><span class="label-count" id="seq-count"></span></div>
+          <div id="sequence" class="sequence" aria-label="Select a flight"></div>
+          <a href="#logbook" class="open-log"><svg><use href="#i-book"/></svg>Open logbook</a>
+        </aside>
+      </div>
+      <section class="overview" aria-labelledby="overview-title"><div class="section-heading"><h2 id="overview-title">Travel overview</h2><span class="section-line"></span><span id="overview-period"></span></div><div class="metrics" id="metrics"></div></section>
+    </section>
+    <section id="log-view" hidden aria-label="Travel logbook">
+      <div class="log-panel"><div class="log-toolbar"><div class="mode-switch" aria-label="Travel mode"><button id="mode-flight" aria-pressed="true">Flights</button><button id="mode-ground" aria-pressed="false">Ground trips</button></div><label class="searchbox"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search trips" aria-label="Search trips"></label></div>
+        <div class="table-wrap"><table><thead id="log-head"></thead><tbody id="log-body"></tbody></table></div><div class="log-footer" id="log-count"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <div class="modal-head"><div class="modal-icon"><svg><use href="#i-upload"/></svg></div><button class="icon-btn" id="import-close" aria-label="Close import dialog"><svg><use href="#i-close"/></svg></button></div>
+    <h2 id="import-title">Import travel data</h2><p class="intro-copy">Add trips from a CSV or Excel workbook. You’ll review the changes before adding them to your log.</p>
+    <div id="dropzone" class="dropzone"><svg><use href="#i-file"/></svg><div><strong>Drop your file here</strong><span>CSV or XLSX</span></div><button id="choose" type="button" class="btn light">Choose file</button><input id="file" type="file" accept=".csv,.xlsx" hidden></div>
+    <div id="import-result" class="import-result" role="status" aria-live="polite"></div>
+    <details class="format"><summary>Supported columns</summary><p>For flights, use a CSV or XLSX with <b>From</b>, <b>To</b>, and <b>Date</b>. Use airport codes such as SFO and ORD. For dates, use YYYY-MM-DD.</p><p><b>Arrival</b> and <b>Reason</b> are optional.</p></details>
+    <div class="modal-foot"><span>Saved in this browser</span><button id="confirm-import" class="btn dark" disabled>Import trips</button></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body></html>
