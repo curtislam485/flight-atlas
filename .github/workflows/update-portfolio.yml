@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   update:
-    if: github.repository == 'curtislam485/flight-atlas-demo' && github.ref == 'refs/heads/main'
+    if: github.repository == 'curtislam485/flight-atlas' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
