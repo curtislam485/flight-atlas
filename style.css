@@ -144,11 +144,13 @@ h2{font-weight:630;letter-spacing:-.75px}
 @media(max-width:760px){.stats-grid{grid-template-columns:1fr;gap:14px}.stats-summary{margin-bottom:14px}}
 @media(max-width:480px){.stats-card-header,.stats-empty{padding-inline:13px}.stats-ranking{padding-inline:13px}.stats-summary dt{font-size:.8125rem}}
 .log-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1px solid var(--faint)}
-.log-scope{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;padding:12px 22px;border-bottom:1px solid var(--faint);background:var(--paper);font-size:.875rem}
-.log-scope>span{font-weight:600;overflow-wrap:anywhere}
-.log-scope>div{display:flex;flex-wrap:wrap;gap:8px 14px}
-.log-scope a{color:var(--orange-ink);text-decoration:underline;text-underline-offset:3px}
-@media(max-width:760px){.log-scope{padding-inline:12px}}
+.log-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px 14px;padding:12px 22px;border-bottom:1px solid var(--faint);background:var(--paper);font-size:.875rem}
+.log-filter{display:grid;gap:4px;flex:1 1 13rem;max-width:24rem;min-width:0;color:var(--muted);font-weight:550}
+.log-filter select{width:100%;min-width:0;min-height:36px;padding:6px 9px;border:1px solid var(--faint);border-radius:6px;background:var(--card);color:var(--ink);font:inherit}
+.log-filter-actions{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.log-filter-actions .btn{min-height:36px;padding-block:6px}
+.log-filter-actions a{color:var(--orange-ink);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:760px){.log-filters{padding-inline:12px}.log-filter{max-width:none}}
 .mode-switch{display:flex;align-items:center;border:1px solid #dce1d7;border-radius:7px;background:#f5f7f2;padding:3px}
 .mode-switch button{border-radius:5px;padding:7px 13px;font-size:14px;color:var(--muted)}
 .mode-switch button[aria-pressed=true]{color:var(--ink);background:white;box-shadow:0 1px 4px #24322520;font-weight:600}

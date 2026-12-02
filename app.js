@@ -24,7 +24,11 @@
   const flightKey = f => [f.from,f.to,f.departure].join('|');
   const seedReasons = new Map(seedFlights.filter(f => f.reason).map(f => [flightKey(f),f.reason]));
   const byYear = row => !$('year').value || row.departure?.slice(0,4) === $('year').value;
-  const aircraftLabel = value => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+  const aircraftLabel = value => {
+    const label = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+    return /^(unknown|n\/a|[-—])$/i.test(label) ? '' : label;
+  };
+  const airportLabel = code => catalog[code]?.name ? code+' · '+catalog[code].name : code;
   const greatCircleMiles = f => {
     const a = catalog[f.from], b = catalog[f.to];
     if (!a || !b) return null;
@@ -62,6 +66,20 @@
     const years = [...new Set([...flights,...ground].map(r => r.departure.slice(0,4)))].sort().reverse();
     $('year').replaceChildren(new Option('All years',''), ...years.map(y => new Option(y,y)));
     if (years.includes(prev)) $('year').value = prev;
+    buildLogFilterOptions();
+  }
+  function buildLogFilterOptions() {
+    const airports = new Set(), aircraft = new Map();
+    for (const flight of flights) {
+      airports.add(flight.from);
+      airports.add(flight.to);
+      const label = aircraftLabel(flight.aircraftModel), key = label.toLowerCase();
+      if (label && !aircraft.has(key)) aircraft.set(key,label);
+    }
+    $('log-airport').replaceChildren(new Option('All airports',''),
+      ...[...airports].sort().map(code => new Option(airportLabel(code),code)));
+    $('log-aircraft').replaceChildren(new Option('All aircraft models',''),
+      ...[...aircraft].sort(([a],[b]) => a.localeCompare(b)).map(([key,label]) => new Option(label,key)));
   }
   function updateMetrics() {
     const airports = new Set(filtered.flatMap(f => [f.from,f.to]));
@@ -172,7 +190,7 @@
         airports.set(code, (airports.get(code) || 0) + 1);
       }
       const model = aircraftLabel(flight.aircraftModel);
-      if (!model || /^(unknown|n\/a|[-—])$/i.test(model)) continue;
+      if (!model) continue;
       const key = model.toLowerCase();
       const entry = aircraft.get(key) || {label:model, count:0};
       entry.count++;
@@ -201,28 +219,38 @@
         '<span class="stats-track" aria-hidden="true"><span style="width:'+Math.round(100*count/maximum)+'%"></span></span></a></li>';
     }).join('');
   }
-  function logScope() {
+  function readLogFilters() {
     const [view,query] = location.hash.slice(1).split('?');
-    if (view !== 'logbook' || !query) return null;
-    const params = new URLSearchParams(query);
-    const airport = params.get('airport')?.trim().toUpperCase();
-    if (airport) return {
-      label:'Flights through '+airport+(catalog[airport]?.name ? ' · '+catalog[airport].name : ''),
-      matches:flight => flight.from === airport || flight.to === airport
-    };
-    const model = aircraftLabel(params.get('aircraft'));
-    if (!model) return null;
-    const key = model.toLowerCase();
-    return {label:'Flights on '+model, matches:flight => aircraftLabel(flight.aircraftModel).toLowerCase() === key};
+    const params = new URLSearchParams(view === 'logbook' ? query : '');
+    return {airport:params.get('airport')?.trim().toUpperCase() || '', aircraft:aircraftLabel(params.get('aircraft'))};
+  }
+  function setLogFilters(airport, aircraft) {
+    const query = new URLSearchParams();
+    if (airport) query.set('airport',airport);
+    if (aircraft) query.set('aircraft',aircraft);
+    const suffix = query.toString();
+    history.replaceState(history.state,'','#logbook'+(suffix ? '?'+suffix : ''));
+    drawLog();
+  }
+  function syncLogFilter(id, value, label) {
+    const select = $(id);
+    select.value = value;
+    if (select.value !== value) select.add(new Option(label,value,true,true));
   }
   function drawLog() {
     const byAir = logMode === 'flight';
     $('mode-flight').setAttribute('aria-pressed',byAir); $('mode-ground').setAttribute('aria-pressed',!byAir);
-    const scope = byAir ? logScope() : null;
-    $('log-scope').hidden = !scope;
-    $('log-scope-label').textContent = scope?.label || '';
+    const {airport,aircraft} = readLogFilters();
+    const modelKey = aircraft.toLowerCase();
+    $('log-filters').hidden = !byAir;
+    $('clear-log-filters').disabled = !airport && !aircraft;
+    $('log-statistics-link').hidden = !airport && !aircraft;
+    syncLogFilter('log-airport',airport,airportLabel(airport));
+    syncLogFilter('log-aircraft',modelKey,aircraft);
     const text = $('search').value.trim().toLocaleLowerCase();
-    const rows = (byAir ? flights : ground).map((row,index) => ({row,index})).filter(({row:f}) => byYear(f) && (!scope || scope.matches(f)) &&
+    const rows = (byAir ? flights : ground).map((row,index) => ({row,index})).filter(({row:f}) => byYear(f) &&
+      (!byAir || ((!airport || f.from === airport || f.to === airport) &&
+        (!modelKey || aircraftLabel(f.aircraftModel).toLowerCase() === modelKey))) &&
       (!text || [f.from,f.to,f.flightNumber,f.aircraftModel,f.reason,f.departure,f.arrival,dateText(f.departure,true),byAir?cityPair(f):''].join(' ').toLocaleLowerCase().includes(text)));
     $('log-head').innerHTML = byAir ? '<tr><th>#</th><th>Route</th><th>Flight number</th><th>Aircraft model</th><th>Travel reason</th><th>Departure</th><th>Arrival</th><th><span class="sr-only">Map</span></th></tr>' : '<tr><th>Trip</th><th>From</th><th>To</th><th>Travel reason</th><th>Departure</th><th>Arrival</th></tr>';
     $('log-body').innerHTML = rows.map(({row:f,index}) => {
@@ -250,14 +278,14 @@
     } else {
       stop();
       if (page === 'log') {
-        const scope = logScope();
-        if (scope) {
+        const {airport,aircraft} = readLogFilters();
+        if (airport || aircraft) {
           logMode = 'flight';
           $('search').value = '';
         }
         drawLog();
-        if (scope) {
-          $('log-scope-label').focus({preventScroll:true});
+        if (airport || aircraft) {
+          $(airport ? 'log-airport' : 'log-aircraft').focus({preventScroll:true});
           window.scrollTo(0,0);
         }
       } else drawStatistics();
@@ -285,6 +313,14 @@
   $('mode-flight').onclick = () => {logMode='flight';drawLog();};
   $('mode-ground').onclick = () => {logMode='ground';drawLog();};
   $('search').oninput = drawLog;
+  $('log-airport').onchange = $('log-aircraft').onchange = () => {
+    const model = $('log-aircraft');
+    setLogFilters($('log-airport').value,model.value ? model.selectedOptions[0].text : '');
+  };
+  $('clear-log-filters').onclick = () => {
+    setLogFilters('','');
+    $('log-airport').focus();
+  };
   $('log-body').onclick = event => {
     const target = event.target.closest('[data-flight]'); if (!target) return;
     const f = flights[Number(target.dataset.flight)];

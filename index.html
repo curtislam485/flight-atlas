@@ -6,13 +6,13 @@
   <meta id="theme-color" name="theme-color" content="#f8f9f5">
   <title>Flight Atlas · Portfolio demo</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script defer src="seed.js?v=2"></script>
   <script defer src="vendor/jszip.min.js"></script>
   <script defer src="import.js?v=2"></script>
   <script defer src="basemap-data.js"></script>
   <script defer src="route-map.js?v=4"></script>
-  <script defer src="app.js?v=6"></script>
+  <script defer src="app.js?v=7"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -92,9 +92,13 @@
     </section>
     <section id="log-view" hidden aria-label="Travel logbook">
       <div class="log-panel"><div class="log-toolbar"><div class="mode-switch" aria-label="Travel mode"><button id="mode-flight" aria-pressed="true">Flights</button><button id="mode-ground" aria-pressed="false">Ground trips</button></div><label class="searchbox"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search trips" aria-label="Search trips"></label></div>
-        <div class="log-scope" id="log-scope" hidden>
-          <span id="log-scope-label" tabindex="-1"></span>
-          <div><a href="#statistics">Back to Statistics</a><a href="#logbook">Clear filter</a></div>
+        <div class="log-filters" id="log-filters" role="group" aria-label="Flight filters">
+          <label class="log-filter"><span>Touches airport</span><select id="log-airport"><option value="">All airports</option></select></label>
+          <label class="log-filter"><span>Aircraft model</span><select id="log-aircraft"><option value="">All aircraft models</option></select></label>
+          <div class="log-filter-actions">
+            <button id="clear-log-filters" class="btn light" type="button" disabled>Clear filters</button>
+            <a id="log-statistics-link" href="#statistics" hidden>Back to Statistics</a>
+          </div>
         </div>
         <div class="table-wrap"><table><thead id="log-head"></thead><tbody id="log-body"></tbody></table></div><div class="log-footer" id="log-count"></div>
       </div>
