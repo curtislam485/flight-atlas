@@ -5,6 +5,7 @@ window.ATLAS_SEED=[
     "to": "DEN",
     "departure": "2025-06-07T08:20",
     "arrival": "2025-06-07T11:57",
+    "aircraftModel": "Boeing 737-800",
     "reason": "Weekend getaway"
   },
   {
@@ -12,6 +13,7 @@ window.ATLAS_SEED=[
     "to": "AUS",
     "departure": "2025-06-10T12:10",
     "arrival": "2025-06-10T15:26",
+    "aircraftModel": "Boeing 737-800",
     "reason": "Visit friends"
   },
   {
@@ -19,6 +21,7 @@ window.ATLAS_SEED=[
     "to": "BOS",
     "departure": "2025-06-14T09:35",
     "arrival": "2025-06-14T14:31",
+    "aircraftModel": "Airbus A320",
     "reason": "Conference"
   },
   {
@@ -26,6 +29,7 @@ window.ATLAS_SEED=[
     "to": "KEF",
     "departure": "2025-06-18T20:45",
     "arrival": "2025-06-19T06:10",
+    "aircraftModel": "Boeing 737 MAX 8",
     "reason": "Summer vacation"
   },
   {
@@ -33,6 +37,7 @@ window.ATLAS_SEED=[
     "to": "CPH",
     "departure": "2025-06-22T07:50",
     "arrival": "2025-06-22T13:00",
+    "aircraftModel": "Boeing 737 MAX 8",
     "reason": "Summer vacation"
   },
   {
@@ -40,6 +45,7 @@ window.ATLAS_SEED=[
     "to": "AMS",
     "departure": "2025-06-25T10:15",
     "arrival": "2025-06-25T11:45",
+    "aircraftModel": "Boeing 737-800",
     "reason": "City break"
   },
   {
@@ -47,6 +53,7 @@ window.ATLAS_SEED=[
     "to": "SEA",
     "departure": "2025-06-28T13:35",
     "arrival": "2025-06-28T15:00",
+    "aircraftModel": "Airbus A330-900",
     "reason": "Return home"
   }
 ];

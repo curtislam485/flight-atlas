@@ -23,7 +23,6 @@
   const flightKey = f => [f.from,f.to,f.departure].join('|');
   const seedReasons = new Map(seedFlights.filter(f => f.reason).map(f => [flightKey(f),f.reason]));
   const byYear = row => !$('year').value || row.departure?.slice(0,4) === $('year').value;
-  const isLog = () => location.hash === '#logbook';
   const greatCircleMiles = f => {
     const a = catalog[f.from], b = catalog[f.to];
     if (!a || !b) return null;
@@ -161,6 +160,43 @@
     filtered = flights.filter(byYear); selected = Math.max(0,filtered.findIndex(f => f === focusFlight));
     progress = filtered.length ? .42 : 0;
     drawSelection({scroll:!!focusFlight}); updateMetrics(); drawLog();
+    if (!$('statistics-view').hidden) drawStatistics();
+  }
+  function drawStatistics() {
+    const airports = new Map(), aircraft = new Map();
+    let recorded = 0;
+    for (const flight of filtered) {
+      for (const code of [flight.from, flight.to]) {
+        airports.set(code, (airports.get(code) || 0) + 1);
+      }
+      const model = typeof flight.aircraftModel === 'string' ? flight.aircraftModel.trim().replace(/\s+/g, ' ') : '';
+      if (!model || /^(unknown|n\/a|[-—])$/i.test(model)) continue;
+      const key = model.toLowerCase();
+      const entry = aircraft.get(key) || {label:model, count:0};
+      entry.count++;
+      aircraft.set(key, entry);
+      recorded++;
+    }
+    $('stats-flight-count').textContent = number.format(filtered.length);
+    $('stats-airport-count').textContent = number.format(airports.size);
+    $('stats-aircraft-count').textContent = number.format(aircraft.size);
+    $('stats-coverage').textContent = 'Model recorded for '+number.format(recorded)+' of '+number.format(filtered.length)+' flight legs.';
+    drawRanking('stats-airports', [...airports].map(([code,count]) => ({
+      code, label:catalog[code]?.name || city(code), count
+    })), 'movement', 'movements');
+    drawRanking('stats-aircraft', [...aircraft.values()], 'flight', 'flights');
+  }
+  function drawRanking(id, entries, singular, plural) {
+    entries.sort((a,b) => b.count-a.count || a.label.localeCompare(b.label));
+    const maximum = entries[0]?.count;
+    $(id+'-empty').hidden = entries.length > 0;
+    $(id).innerHTML = entries.map(({code,label,count}) =>
+      '<li class="stats-row"><div class="stats-item">'+
+      (code ? '<span class="stats-airport-code">'+escape(code)+'</span>' : '')+
+      '<span>'+escape(label)+'</span></div>'+
+      '<span class="stats-count">'+number.format(count)+' <small>'+(count === 1 ? singular : plural)+'</small></span>'+
+      '<span class="stats-track" aria-hidden="true"><span style="width:'+Math.round(100*count/maximum)+'%"></span></span></li>'
+    ).join('');
   }
   function drawLog() {
     const byAir = logMode === 'flight';
@@ -179,12 +215,22 @@
     $('log-count').textContent = number.format(rows.length)+(byAir ? (rows.length===1?' flight':' flights') : (rows.length===1?' ground trip':' ground trips'))+' · Local departure and arrival times';
   }
   function navigate() {
-    const log = isLog();
-    $('map-view').hidden = log; $('log-view').hidden = !log; $('page-title').textContent = log?'Logbook':'Flight map';
-    $('nav-map').removeAttribute('aria-current'); $('nav-log').removeAttribute('aria-current');
-    $(log?'nav-log':'nav-map').setAttribute('aria-current','page');
-    if (log) { stop(); drawLog(); }
-    else requestAnimationFrame(() => { map.fit(); progressUI(); focusSequence(); });
+    const page = location.hash === '#logbook' ? 'log' : location.hash === '#statistics' ? 'statistics' : 'map';
+    const titles = {map:'Flight map', log:'Logbook', statistics:'Statistics'};
+    for (const name of Object.keys(titles)) {
+      $(name+'-view').hidden = page !== name;
+      const link = $('nav-'+name);
+      if (page === name) link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+    $('page-title').textContent = titles[page];
+    if (page === 'map') {
+      requestAnimationFrame(() => { map.fit(); progressUI(); focusSequence(); });
+    } else {
+      stop();
+      if (page === 'log') drawLog();
+      else drawStatistics();
+    }
   }
   $('year').onchange = () => { updateFilter(); $('sequence').scrollTop = 0; };
   $('sequence').onclick = event => {
