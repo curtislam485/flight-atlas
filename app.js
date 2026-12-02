@@ -6,6 +6,7 @@
   const catalog = window.ATLAS_AIRPORTS;
   const seedFlights = window.ATLAS_SEED, seedGround = window.ATLAS_GROUND;
   const storageKey = 'flight-atlas.journeys.v1';
+  const themeKey = 'flight-atlas.theme';
   const city = code => catalog[code]?.city || code;
   const cityPair = f => city(f.from) + ' to ' + city(f.to);
   const dayFormat = new Intl.DateTimeFormat('en-US', {month:'short',day:'numeric',timeZone:'UTC'});
@@ -23,6 +24,7 @@
   const flightKey = f => [f.from,f.to,f.departure].join('|');
   const seedReasons = new Map(seedFlights.filter(f => f.reason).map(f => [flightKey(f),f.reason]));
   const byYear = row => !$('year').value || row.departure?.slice(0,4) === $('year').value;
+  const aircraftLabel = value => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
   const greatCircleMiles = f => {
     const a = catalog[f.from], b = catalog[f.to];
     if (!a || !b) return null;
@@ -169,7 +171,7 @@
       for (const code of [flight.from, flight.to]) {
         airports.set(code, (airports.get(code) || 0) + 1);
       }
-      const model = typeof flight.aircraftModel === 'string' ? flight.aircraftModel.trim().replace(/\s+/g, ' ') : '';
+      const model = aircraftLabel(flight.aircraftModel);
       if (!model || /^(unknown|n\/a|[-—])$/i.test(model)) continue;
       const key = model.toLowerCase();
       const entry = aircraft.get(key) || {label:model, count:0};
@@ -183,26 +185,44 @@
     $('stats-coverage').textContent = 'Model recorded for '+number.format(recorded)+' of '+number.format(filtered.length)+' flight legs.';
     drawRanking('stats-airports', [...airports].map(([code,count]) => ({
       code, label:catalog[code]?.name || city(code), count
-    })), 'movement', 'movements');
-    drawRanking('stats-aircraft', [...aircraft.values()], 'flight', 'flights');
+    })), 'airport', 'movement', 'movements');
+    drawRanking('stats-aircraft', [...aircraft.values()], 'aircraft', 'flight', 'flights');
   }
-  function drawRanking(id, entries, singular, plural) {
+  function drawRanking(id, entries, field, singular, plural) {
     entries.sort((a,b) => b.count-a.count || a.label.localeCompare(b.label));
     const maximum = entries[0]?.count;
     $(id+'-empty').hidden = entries.length > 0;
-    $(id).innerHTML = entries.map(({code,label,count}) =>
-      '<li class="stats-row"><div class="stats-item">'+
-      (code ? '<span class="stats-airport-code">'+escape(code)+'</span>' : '')+
-      '<span>'+escape(label)+'</span></div>'+
-      '<span class="stats-count">'+number.format(count)+' <small>'+(count === 1 ? singular : plural)+'</small></span>'+
-      '<span class="stats-track" aria-hidden="true"><span style="width:'+Math.round(100*count/maximum)+'%"></span></span></li>'
-    ).join('');
+    $(id).innerHTML = entries.map(({code,label,count}) => {
+      const query = new URLSearchParams({[field]:code || label});
+      return '<li class="stats-row"><a class="stats-link" href="#logbook?'+escape(query)+'"><span class="stats-item">'+
+        (code ? '<span class="stats-airport-code">'+escape(code)+'</span>' : '')+
+        '<span>'+escape(label)+'</span></span>'+
+        '<span class="stats-count">'+number.format(count)+' <small>'+(count === 1 ? singular : plural)+'</small></span>'+
+        '<span class="stats-track" aria-hidden="true"><span style="width:'+Math.round(100*count/maximum)+'%"></span></span></a></li>';
+    }).join('');
+  }
+  function logScope() {
+    const [view,query] = location.hash.slice(1).split('?');
+    if (view !== 'logbook' || !query) return null;
+    const params = new URLSearchParams(query);
+    const airport = params.get('airport')?.trim().toUpperCase();
+    if (airport) return {
+      label:'Flights through '+airport+(catalog[airport]?.name ? ' · '+catalog[airport].name : ''),
+      matches:flight => flight.from === airport || flight.to === airport
+    };
+    const model = aircraftLabel(params.get('aircraft'));
+    if (!model) return null;
+    const key = model.toLowerCase();
+    return {label:'Flights on '+model, matches:flight => aircraftLabel(flight.aircraftModel).toLowerCase() === key};
   }
   function drawLog() {
     const byAir = logMode === 'flight';
     $('mode-flight').setAttribute('aria-pressed',byAir); $('mode-ground').setAttribute('aria-pressed',!byAir);
+    const scope = byAir ? logScope() : null;
+    $('log-scope').hidden = !scope;
+    $('log-scope-label').textContent = scope?.label || '';
     const text = $('search').value.trim().toLocaleLowerCase();
-    const rows = (byAir ? flights : ground).map((row,index) => ({row,index})).filter(({row:f}) => byYear(f) &&
+    const rows = (byAir ? flights : ground).map((row,index) => ({row,index})).filter(({row:f}) => byYear(f) && (!scope || scope.matches(f)) &&
       (!text || [f.from,f.to,f.flightNumber,f.aircraftModel,f.reason,f.departure,f.arrival,dateText(f.departure,true),byAir?cityPair(f):''].join(' ').toLocaleLowerCase().includes(text)));
     $('log-head').innerHTML = byAir ? '<tr><th>#</th><th>Route</th><th>Flight number</th><th>Aircraft model</th><th>Travel reason</th><th>Departure</th><th>Arrival</th><th><span class="sr-only">Map</span></th></tr>' : '<tr><th>Trip</th><th>From</th><th>To</th><th>Travel reason</th><th>Departure</th><th>Arrival</th></tr>';
     $('log-body').innerHTML = rows.map(({row:f,index}) => {
@@ -215,7 +235,8 @@
     $('log-count').textContent = number.format(rows.length)+(byAir ? (rows.length===1?' flight':' flights') : (rows.length===1?' ground trip':' ground trips'))+' · Local departure and arrival times';
   }
   function navigate() {
-    const page = location.hash === '#logbook' ? 'log' : location.hash === '#statistics' ? 'statistics' : 'map';
+    const view = location.hash.split('?')[0];
+    const page = view === '#logbook' ? 'log' : view === '#statistics' ? 'statistics' : 'map';
     const titles = {map:'Flight map', log:'Logbook', statistics:'Statistics'};
     for (const name of Object.keys(titles)) {
       $(name+'-view').hidden = page !== name;
@@ -228,8 +249,18 @@
       requestAnimationFrame(() => { map.fit(); progressUI(); focusSequence(); });
     } else {
       stop();
-      if (page === 'log') drawLog();
-      else drawStatistics();
+      if (page === 'log') {
+        const scope = logScope();
+        if (scope) {
+          logMode = 'flight';
+          $('search').value = '';
+        }
+        drawLog();
+        if (scope) {
+          $('log-scope-label').focus({preventScroll:true});
+          window.scrollTo(0,0);
+        }
+      } else drawStatistics();
     }
   }
   $('year').onchange = () => { updateFilter(); $('sequence').scrollTop = 0; };
@@ -322,6 +353,25 @@
     try { restore(localStorage.getItem(storageKey)); buildYears(); updateFilter(); if (dialog.open && reviewFile) review(reviewFile,true); }
     catch { notify('A saved copy could not be read. Your current view is still available.'); }
   });
-  map = window.AtlasMap.create($('map-canvas'),catalog);
+  const themeButton = $('theme-toggle');
+  const root = document.documentElement;
+  function applyTheme(theme) {
+    const dark = theme === 'dark';
+    root.dataset.theme = theme;
+    themeButton.setAttribute('aria-pressed',String(dark));
+    themeButton.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    $('theme-icon').setAttribute('href',dark ? '#i-sun' : '#i-moon');
+    $('theme-color').setAttribute('content',dark ? '#131c1a' : '#f8f9f5');
+    map?.setTheme(theme);
+  }
+  let theme = 'light';
+  try { if (localStorage.getItem(themeKey) === 'dark') theme = 'dark'; } catch {}
+  applyTheme(theme);
+  themeButton.onclick = () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(themeKey,next); } catch {}
+  };
+  map = window.AtlasMap.create($('map-canvas'),catalog,theme);
   buildYears(); updateFilter(); navigate();
 })();
