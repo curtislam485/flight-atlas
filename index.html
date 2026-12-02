@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="style.css?v=2">
   <script defer src="seed.js"></script>
   <script defer src="vendor/jszip.min.js"></script>
-  <script defer src="import.js"></script>
+  <script defer src="import.js?v=2"></script>
   <script defer src="basemap-data.js"></script>
   <script defer src="route-map.js?v=3"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -64,6 +64,10 @@
             <div class="compass" aria-label="North"><b>N</b><svg viewBox="0 0 20 26" aria-hidden="true"><path d="m10 1 6.5 22-6.5-5-6.5 5Z" fill="#314843"/><path d="m10 1 0 17-6.5 5Z" fill="#9ea9a0"/></svg></div>
             <div class="zoom-tools"><div><button id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button></div><button id="fit" title="Fit selected route" aria-label="Fit selected route"><svg><use href="#i-fit"/></svg></button></div>
             <div class="map-details">
+              <div class="map-reason" id="map-flight" hidden>
+                <span class="map-reason-label">Flight details</span>
+                <span id="map-flight-text"></span>
+              </div>
               <div class="map-reason" id="map-reason" hidden>
                 <span class="map-reason-label">Travel reason</span>
                 <span id="map-reason-text"></span>
@@ -96,7 +100,7 @@
     <h2 id="import-title">Import travel data</h2><p class="intro-copy">Add trips from a CSV or Excel workbook. You’ll review the changes before adding them to your log.</p>
     <div id="dropzone" class="dropzone"><svg><use href="#i-file"/></svg><div><strong>Drop your file here</strong><span>CSV or XLSX</span></div><button id="choose" type="button" class="btn light">Choose file</button><input id="file" type="file" accept=".csv,.xlsx" hidden></div>
     <div id="import-result" class="import-result" role="status" aria-live="polite"></div>
-    <details class="format"><summary>Supported columns</summary><p>For flights, use a CSV or XLSX with <b>From</b>, <b>To</b>, and <b>Date</b>. Use airport codes such as SFO and ORD. For dates, use YYYY-MM-DD.</p><p><b>Arrival</b> and <b>Reason</b> are optional.</p></details>
+    <details class="format"><summary>Supported columns</summary><p>For flights, use a CSV or XLSX with <b>From</b>, <b>To</b>, and <b>Date</b>. Use airport codes such as SFO and ORD. For dates, use YYYY-MM-DD.</p><p><b>Arrival</b>, <b>Reason</b>, <b>Flight #</b>, and <b>Aircraft model</b> are optional.</p></details>
     <div class="modal-foot"><span>Saved in this browser</span><button id="confirm-import" class="btn dark" disabled>Import trips</button></div>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>

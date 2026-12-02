@@ -203,6 +203,8 @@
       arriveZone: index('arriveoffset', 'arrivaloffset', 'arrivaltimezone', 'totimezone') >= 0
         ? index('arriveoffset', 'arrivaloffset', 'arrivaltimezone', 'totimezone') : tz[1] ?? -1,
       mode: index('mode', 'transport', 'transportmode', 'transportation', 'type'),
+      flightNumber: index('flightnumber', 'flightno', 'operatingflightnumber', 'flight'),
+      aircraftModel: index('aircraftmodel', 'aircrafttype', 'aircraft'),
       reason: index('reason', 'reasonfortravel', 'travelreason', 'tripreason',
         'purpose', 'travelpurpose', 'trippurpose', 'purposeoftravel', 'additionalinfo')
     };
@@ -267,7 +269,11 @@
       if (incoming.arrival && !(prior.arrival?.startsWith(incoming.arrival) && incoming.arrival.length === 10)) next.arrival = incoming.arrival;
       for (const key of ['departOffset', 'arriveOffset']) if (incoming[key] != null) next[key] = incoming[key];
       if (incoming.reason) next.reason = incoming.reason;
-      if (['departure', 'arrival', 'departOffset', 'arriveOffset', 'reason'].every(key => (prior[key] ?? null) === (next[key] ?? null))) return 'duplicate';
+      if (incoming.flightNumber && prior.flightNumber && fold(incoming.flightNumber) !== fold(prior.flightNumber)) {
+        delete next.aircraftModel;
+      }
+      for (const key of ['flightNumber', 'aircraftModel']) if (incoming[key]) next[key] = incoming[key];
+      if (['departure', 'arrival', 'departOffset', 'arriveOffset', 'reason', 'flightNumber', 'aircraftModel'].every(key => (prior[key] ?? null) === (next[key] ?? null))) return 'duplicate';
       exact.delete(exactKey(prior)); exact.set(exactKey(next), at);
       list[at] = next;
       return 'updated';
@@ -319,6 +325,10 @@
           };
           const reason = field('reason');
           if (reason) entry.reason = reason;
+          if (!ground) for (const key of ['flightNumber', 'aircraftModel']) {
+            const value = field(key);
+            if (value) entry[key] = value;
+          }
           const outcome = (ground ? groundLog : flights).merge(entry);
           if (outcome === 'duplicate') result.duplicates++;
           else if (outcome === 'added') result[ground ? 'groundAdded' : 'added']++;

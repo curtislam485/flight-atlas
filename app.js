@@ -111,6 +111,11 @@
     const reason = typeof f?.reason === 'string' ? f.reason.trim() : '';
     $('map-reason-text').textContent = reason;
     $('map-reason').hidden = !reason;
+    const flightDetails = [f?.flightNumber, f?.aircraftModel]
+      .filter(value => typeof value === 'string' && value.trim())
+      .map(value => value.trim()).join(' · ');
+    $('map-flight-text').textContent = flightDetails;
+    $('map-flight').hidden = !flightDetails;
     map.setFlights(filtered,selected,{position:progress,duration}); progressUI(); drawSequence();
     if (scroll) focusSequence();
   }
@@ -160,14 +165,15 @@
     $('mode-flight').setAttribute('aria-pressed',byAir); $('mode-ground').setAttribute('aria-pressed',!byAir);
     const text = $('search').value.trim().toLocaleLowerCase();
     const rows = (byAir ? flights : ground).map((row,index) => ({row,index})).filter(({row:f}) => byYear(f) &&
-      (!text || [f.from,f.to,f.reason,f.departure,f.arrival,dateText(f.departure,true),byAir?cityPair(f):''].join(' ').toLocaleLowerCase().includes(text)));
-    $('log-head').innerHTML = byAir ? '<tr><th>Flight</th><th>Route</th><th>Travel reason</th><th>Departure</th><th>Arrival</th><th><span class="sr-only">Map</span></th></tr>' : '<tr><th>Trip</th><th>From</th><th>To</th><th>Travel reason</th><th>Departure</th><th>Arrival</th></tr>';
+      (!text || [f.from,f.to,f.flightNumber,f.aircraftModel,f.reason,f.departure,f.arrival,dateText(f.departure,true),byAir?cityPair(f):''].join(' ').toLocaleLowerCase().includes(text)));
+    $('log-head').innerHTML = byAir ? '<tr><th>#</th><th>Route</th><th>Flight number</th><th>Aircraft model</th><th>Travel reason</th><th>Departure</th><th>Arrival</th><th><span class="sr-only">Map</span></th></tr>' : '<tr><th>Trip</th><th>From</th><th>To</th><th>Travel reason</th><th>Departure</th><th>Arrival</th></tr>';
     $('log-body').innerHTML = rows.map(({row:f,index}) => {
       const route = byAir ? '<td><div class="inline-route">'+escape(f.from)+icon('arrow')+escape(f.to)+'</div><span class="route-sub">'+escape(cityPair(f))+'</span></td>' : '<td>'+escape(f.from)+'</td><td>'+escape(f.to)+'</td>';
       const reason = f.reason ? escape(f.reason) : '<span class="missing-reason" aria-label="No reason recorded">—</span>';
-      return '<tr><td class="seq-index">'+String(index+1).padStart(2,'0')+'</td>'+route+'<td class="reason-cell">'+reason+'</td><td class="date-cell">'+stamp(f.departure)+'</td><td class="date-cell">'+stamp(f.arrival)+'</td>'+
+      const flightDetails = byAir ? '<td>'+escape(f.flightNumber || '—')+'</td><td>'+escape(f.aircraftModel || '—')+'</td>' : '';
+      return '<tr><td class="seq-index">'+String(index+1).padStart(2,'0')+'</td>'+route+flightDetails+'<td class="reason-cell">'+reason+'</td><td class="date-cell">'+stamp(f.departure)+'</td><td class="date-cell">'+stamp(f.arrival)+'</td>'+
         (byAir?'<td><button class="route-jump" data-flight="'+index+'" aria-label="'+escape('Show flight '+(index+1)+' on map')+'">'+icon('map')+'Map</button></td>':'')+'</tr>';
-    }).join('') || '<tr><td colspan="6" class="empty">No trips match this selection.</td></tr>';
+    }).join('') || '<tr><td colspan="'+(byAir?8:6)+'" class="empty">No trips match this selection.</td></tr>';
     $('log-count').textContent = number.format(rows.length)+(byAir ? (rows.length===1?' flight':' flights') : (rows.length===1?' ground trip':' ground trips'))+' · Local departure and arrival times';
   }
   function navigate() {
