@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#f8f9f5">
   <title>Flight Atlas · Portfolio demo</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="seed.js"></script>
   <script defer src="vendor/jszip.min.js"></script>
   <script defer src="import.js"></script>
   <script defer src="basemap-data.js"></script>
-  <script defer src="route-map.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="route-map.js?v=2"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -63,7 +63,13 @@
             <div class="map-caption"><span class="legend-stroke"></span>Selected flight<span class="legend-dash"></span>Other routes</div>
             <div class="compass" aria-label="North"><b>N</b><svg viewBox="0 0 20 26" aria-hidden="true"><path d="m10 1 6.5 22-6.5-5-6.5 5Z" fill="#314843"/><path d="m10 1 0 17-6.5 5Z" fill="#9ea9a0"/></svg></div>
             <div class="zoom-tools"><div><button id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg><use href="#i-plus"/></svg></button><button id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg><use href="#i-minus"/></svg></button></div><button id="fit" title="Fit selected route" aria-label="Fit selected route"><svg><use href="#i-fit"/></svg></button></div>
-            <span class="map-distance" id="map-distance"></span>
+            <div class="map-details">
+              <div class="map-reason" id="map-reason" hidden>
+                <span class="map-reason-label">Travel reason</span>
+                <span id="map-reason-text"></span>
+              </div>
+              <span class="map-distance" id="map-distance"></span>
+            </div>
           </div>
           <div class="player">
             <div class="transport"><button id="previous" class="transport-side" title="Previous flight" aria-label="Previous flight"><svg><use href="#i-prev"/></svg></button><button id="play" class="play" aria-label="Play flights" title="Play flights"><svg><use href="#i-play"/></svg></button><button id="next" class="transport-side" title="Next flight" aria-label="Next flight"><svg><use href="#i-next"/></svg></button></div>

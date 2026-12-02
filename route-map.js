@@ -43,7 +43,7 @@
     host.style.cursor='grab';layer.setAttribute('aria-hidden','true');
     const ctx=base.getContext('2d'), anim=layer.getContext('2d');
     let w=0,h=0,dpr=1,scale=12,cx=-104,cy=mercator(39),progress=.42,flights=[],index=0;
-    let selected=null,routes=[],codes=[],drag=null;
+    let selected=null,routes=[],codes=[],drag=null,transition=null;
     const data=window.ATLAS_GEOGRAPHY;
     const geo = rings => rings.map(ring=>{
       let last=ring[0][0];const pts=ring.map(([lon,lat])=>{last=near(lon,last);return[last,mercator(lat)];});
@@ -112,32 +112,47 @@
       anim.fillStyle='#687a67';anim.font='600 10px Consolas,monospace';anim.fillText(code,x+cityWidth+14,y+14);
     }
     function drawFlight() {
-      if(!w||!h)return;anim.clearRect(0,0,w,h);if(!selected)return;
-      const pts=routePoints(selected), t=progress*(pts.length-1), i=Math.min(pts.length-2,Math.floor(t)), part=t-i;
+      if(!w||!h)return;
+      anim.clearRect(0,0,w,h);
+      if(transition){
+        const {outgoing,eased}=transition;
+        drawRoute(outgoing.path,outgoing.flight,outgoing.position,1-eased);
+      }
+      drawRoute(selected,flights[index],progress,transition?.eased ?? 1);
+    }
+    function drawRoute(path,f,position,opacity) {
+      if(!path||opacity<=0)return;
+      anim.save();
+      anim.globalAlpha=opacity;
+      const pts=routePoints(path), t=position*(pts.length-1), i=Math.min(pts.length-2,Math.floor(t)), part=t-i;
       const p=[pts[i][0]+(pts[i+1][0]-pts[i][0])*part,pts[i][1]+(pts[i+1][1]-pts[i][1])*part];
       anim.lineCap='round';anim.setLineDash([]);anim.lineWidth=4.2;anim.strokeStyle='rgba(255,255,249,.88)';line(anim,pts);
       anim.strokeStyle='#d66b3f';anim.lineWidth=2.1;anim.setLineDash([5,4]);line(anim,pts);anim.setLineDash([]);anim.lineWidth=2.6;line(anim,[...pts.slice(0,i+1),p]);
-      const f=flights[index], start=pts[0], end=pts.at(-1);
+      const start=pts[0], end=pts.at(-1);
       for(const at of [start,end]){circle(anim,...at,9,'rgba(218,113,61,.17)');circle(anim,...at,4.6,'#e17c45','#fff9eb',1.8);}
       if(visible(...start))activeLabel(f.from,start,start[0]<end[0]);
       if(visible(...end))activeLabel(f.to,end,end[0]<start[0]);
       anim.save();anim.translate(...p);anim.rotate(Math.atan2(pts[i+1][1]-pts[i][1],pts[i+1][0]-pts[i][0])+Math.PI/2);
       anim.shadowColor='rgba(46,62,47,.27)';anim.shadowBlur=3;anim.shadowOffsetY=1.5;anim.scale(.92,.92);
       anim.strokeStyle='#fffaf1';anim.lineJoin='round';anim.lineWidth=3;anim.stroke(aircraft);anim.shadowColor='transparent';anim.fillStyle='#d7612c';anim.fill(aircraft);anim.restore();
+      anim.restore();
+    }
+    function fittedView() {
+      const f=flights[index];
+      if(!selected)return {cx:-97,cy:mercator(36),scale:w/110};
+      if((f.from==='SFO'&&f.to==='ORD')||(f.from==='ORD'&&f.to==='SFO')){
+        return {cx:-104,cy:mercator(39.65),scale:Math.min(w/67,h/31)};
+      }
+      const xs=selected.map(p=>p[0]),ys=selected.map(p=>p[1]);
+      const x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys);
+      const aspect=w/h, minSpan=Math.max(7,Math.min(22,Math.hypot(x2-x1,y2-y1)*.64));
+      return {cx:(x1+x2)/2,cy:(y1+y2)/2,
+        scale:clamp(Math.min(w/(Math.max(minSpan,x2-x1)*1.53+4),h/(Math.max(minSpan/aspect,y2-y1)*1.65+4)),1,95)};
     }
     function fit() {
+      transition=null;
       if(!w||!h)return;
-      const f=flights[index];
-      if(!selected){cx=-97;cy=mercator(36);scale=w/110;}
-      else {
-        const xs=selected.map(p=>p[0]),ys=selected.map(p=>p[1]);const x1=Math.min(...xs),x2=Math.max(...xs),y1=Math.min(...ys),y2=Math.max(...ys);
-        cx=(x1+x2)/2;cy=(y1+y2)/2;
-        const aspect=w/h, minSpan=Math.max(7,Math.min(22,Math.hypot(x2-x1,y2-y1)*.64));
-        scale=clamp(Math.min(w/(Math.max(minSpan,x2-x1)*1.53+4),h/(Math.max(minSpan/aspect,y2-y1)*1.65+4)),1,95);
-        if((f.from==='SFO'&&f.to==='ORD')||(f.from==='ORD'&&f.to==='SFO')){
-          cx=-104;cy=mercator(39.65);scale=Math.min(w/67,h/31);
-        }
-      }
+      ({cx,cy,scale}=fittedView());
       drawBase();
     }
     function resize() {
@@ -146,18 +161,58 @@
       for(const c of [base,layer]){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.getContext('2d').setTransform(dpr,0,0,dpr,0,0);}
       fit();
     }
-    function setFlights(list,chosen) {
+    function setFlights(list,chosen,{position=progress,duration=0}={}) {
+      const outgoing={path:selected,flight:flights[index],position:progress};
       const changed=flights!==list;flights=list;index=chosen;
       if(changed){const pairs=new Set();routes=[];codes=[...new Set(list.flatMap(f=>[f.from,f.to]))];
         for(const f of list){const k=[f.from,f.to].sort().join(':');if(pairs.has(k)||!airports[f.from]||!airports[f.to])continue;pairs.add(k);routes.push(arc(airports[f.from],airports[f.to]));}}
-      const f=list[chosen];selected=f&&airports[f.from]&&airports[f.to]?arc(airports[f.from],airports[f.to]):null;fit();
+      const f=list[chosen];
+      selected=f&&airports[f.from]&&airports[f.to]?arc(airports[f.from],airports[f.to]):null;
+      progress=position;
+      if(!duration||!outgoing.path||!selected||!w||!h){fit();return;}
+      const destination=fittedView();
+      destination.cx=near(destination.cx,cx);
+      const commonScale=Math.min(scale,destination.scale);
+      const travel=Math.hypot((destination.cx-cx)*commonScale/w,(destination.cy-cy)*commonScale/h);
+      transition={outgoing,start:{cx,cy,scale},destination,duration,elapsed:0,eased:0,
+        pullback:Math.log1p(Math.max(0,travel-.35))};
+      drawBase();
     }
-    function zoom(factor){scale=clamp(scale*factor,Math.max(1,w/365),170);drawBase();}
-    host.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag=[e.clientX,e.clientY,cx,cy];host.setPointerCapture(e.pointerId);host.style.cursor='grabbing';});
+    function advanceTransition(delta) {
+      if(!transition)return false;
+      if(!delta)return true;
+      const {start,destination,duration,pullback}=transition;
+      transition.elapsed+=delta;
+      const t=Math.min(1,transition.elapsed/duration);
+      if(t===1){
+        ({cx,cy,scale}=destination);
+        transition=null;
+      } else {
+        const eased=t*t*(3-2*t);
+        transition.eased=eased;
+        cx=start.cx+(destination.cx-start.cx)*eased;
+        cy=start.cy+(destination.cy-start.cy)*eased;
+        // Zoom out along longer pans so the camera can cover the gap without rushing.
+        scale=start.scale*(destination.scale/start.scale)**eased * Math.exp(-Math.sin(Math.PI*eased)*pullback);
+      }
+      drawBase();
+      return true;
+    }
+    function setProgress(t,{seek=false}={}) {
+      progress=clamp(t,0,1);
+      if(seek&&transition)fit();
+      else drawFlight();
+    }
+    function zoom(factor){transition=null;scale=clamp(scale*factor,Math.max(1,w/365),170);drawBase();}
+    host.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      if(transition){transition=null;drawBase();}
+      drag=[e.clientX,e.clientY,cx,cy];host.setPointerCapture(e.pointerId);host.style.cursor='grabbing';
+    });
     host.addEventListener('pointermove',e=>{if(!drag)return;cx=drag[2]-(e.clientX-drag[0])/scale;cy=clamp(drag[3]+(e.clientY-drag[1])/scale,-140,140);drawBase();});
     const release=()=>{drag=null;host.style.cursor='grab';};host.addEventListener('pointerup',release);host.addEventListener('pointercancel',release);
     new ResizeObserver(resize).observe(host);resize();
-    return{setFlights,setProgress(t){progress=clamp(t,0,1);drawFlight();},zoom,fit};
+    return{setFlights,setProgress,advanceTransition,zoom,fit};
   }
   window.AtlasMap={create};
 })();

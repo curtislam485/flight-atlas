@@ -11,6 +11,7 @@
   const dayFormat = new Intl.DateTimeFormat('en-US', {month:'short',day:'numeric',timeZone:'UTC'});
   const fullFormat = new Intl.DateTimeFormat('en-US', {month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
   const number = new Intl.NumberFormat('en-US');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const shortDay = value => value ? new Date(value.slice(0, 10) + 'T12:00:00Z') : null;
   const dateText = (value, full = false) => value ? (full ? fullFormat : dayFormat).format(shortDay(value)) : '—';
   const timeText = value => {
@@ -95,40 +96,48 @@
     if (part.top < bounds.top) list.scrollTop += part.top-bounds.top;
     else if (part.bottom > bounds.bottom) list.scrollTop += part.bottom-bounds.bottom;
   }
-  function progressUI() {
-    map.setProgress(progress);
+  function progressUI({seek = false} = {}) {
+    map.setProgress(progress, {seek});
     $('scrub').value = Math.round(progress*1000);
     $('scrub').style.setProperty('--p',progress*100+'%');
   }
-  function drawSelection({scroll = false} = {}) {
+  function drawSelection({scroll = false, duration = 0} = {}) {
     const f = filtered[selected], hasFlights = !!f;
     $('play-count').textContent = hasFlights ? String(selected+1).padStart(2,'0')+' / '+String(filtered.length).padStart(2,'0') : '0 / 0';
     $('play').disabled = $('scrub').disabled = $('speed').disabled = !hasFlights;
     $('previous').disabled = $('next').disabled = filtered.length < 2;
     const distance = f && greatCircleMiles(f);
     $('map-distance').textContent = distance != null ? number.format(Math.round(distance))+' mi direct' : '';
-    map.setFlights(filtered,selected); progressUI(); drawSequence();
+    const reason = typeof f?.reason === 'string' ? f.reason.trim() : '';
+    $('map-reason-text').textContent = reason;
+    $('map-reason').hidden = !reason;
+    map.setFlights(filtered,selected,{position:progress,duration}); progressUI(); drawSequence();
     if (scroll) focusSequence();
   }
   function stop() {
     cancelAnimationFrame(frame); playing = false; lastTick = hold = 0;
     $('play').innerHTML = icon('play'); $('play').setAttribute('aria-label','Play flights'); $('play').title = 'Play flights';
   }
-  function choose(index, position = 0, scroll = true) {
+  function choose(index, position = 0, scroll = true, duration = 0) {
     if (!filtered.length) return;
     selected = (index+filtered.length) % filtered.length;
     progress = position; hold = 0; lastTick = 0;
-    drawSelection({scroll});
+    drawSelection({scroll,duration});
   }
   function tick(now) {
     if (!playing) return;
     const delta = lastTick ? Math.min(now-lastTick,150) : 0;
     lastTick = now;
-    if (progress < 1) {
-      progress = Math.min(1,progress+delta*speed/5250); progressUI();
-    } else if ((hold += delta*speed) >= 850) {
-      if (selected === filtered.length-1) { stop(); return; }
-      choose(selected+1);
+    if (!map.advanceTransition(delta)) {
+      const lastFlight = selected === filtered.length-1;
+      const holdTime = lastFlight || reduceMotion.matches ? 850 : 500;
+      if (progress < 1) {
+        progress = Math.min(1,progress+delta*speed/5250); progressUI();
+      } else if ((hold += delta*speed) >= holdTime) {
+        if (lastFlight) { stop(); return; }
+        const duration = reduceMotion.matches ? 0 : 900/Math.sqrt(speed);
+        choose(selected+1,0,true,duration);
+      }
     }
     frame = requestAnimationFrame(tick);
   }
@@ -180,7 +189,7 @@
   $('previous').onclick = () => choose(selected-1,playing?0:.42);
   $('next').onclick = () => choose(selected+1,playing?0:.42);
   $('play').onclick = play;
-  $('scrub').oninput = () => {progress = Number($('scrub').value)/1000; hold = 0; progressUI();};
+  $('scrub').oninput = () => {progress = Number($('scrub').value)/1000; hold = 0; progressUI({seek:true});};
   $('speed').onclick = () => {
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
     $('speed').textContent = speed+'×'; $('speed').setAttribute('aria-label','Playback speed '+speed+' times');
