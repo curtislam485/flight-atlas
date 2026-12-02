@@ -203,7 +203,24 @@
       if(seek&&transition)fit();
       else drawFlight();
     }
-    function zoom(factor){transition=null;scale=clamp(scale*factor,Math.max(1,w/365),170);drawBase();}
+    function zoom(factor,x=w/2,y=h/2) {
+      const nextScale=clamp(scale*factor,Math.max(1,w/365),170);
+      if(nextScale===scale&&!transition)return;
+      transition=null;
+      const offset=1/scale-1/nextScale;
+      cx+=(x-w/2)*offset;
+      cy=clamp(cy-(y-h/2)*offset,-140,140);
+      scale=nextScale;
+      drawBase();
+    }
+    host.addEventListener('wheel',e=>{
+      const unit=e.deltaMode;
+      if(!e.deltaY||e.ctrlKey||e.metaKey)return;
+      e.preventDefault();
+      const pixels=e.deltaY*(unit===1?16:unit===2?h:1);
+      const {left,top}=host.getBoundingClientRect();
+      zoom(Math.exp(-clamp(pixels,-200,200)*.0025),e.clientX-left,e.clientY-top);
+    },{passive:false});
     host.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;
       if(transition){transition=null;drawBase();}
