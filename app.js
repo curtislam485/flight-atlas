@@ -107,7 +107,8 @@
     $('play').disabled = $('scrub').disabled = $('speed').disabled = !hasFlights;
     $('previous').disabled = $('next').disabled = filtered.length < 2;
     const distance = f && greatCircleMiles(f);
-    $('map-distance').textContent = distance != null ? number.format(Math.round(distance))+' mi direct' : '';
+    const distanceText = distance != null ? number.format(Math.round(distance))+' mi direct' : '';
+    $('map-distance').textContent = distanceText;
     const reason = typeof f?.reason === 'string' ? f.reason.trim() : '';
     $('map-reason-text').textContent = reason;
     $('map-reason').hidden = !reason;
@@ -116,6 +117,7 @@
       .map(value => value.trim()).join(' · ');
     $('map-flight-text').textContent = flightDetails;
     $('map-flight').hidden = !flightDetails;
+    $('map-details').hidden = !flightDetails && !reason && !distanceText;
     map.setFlights(filtered,selected,{position:progress,duration}); progressUI(); drawSequence();
     if (scroll) focusSequence();
   }
