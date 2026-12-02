@@ -179,7 +179,9 @@
     stop();
     filtered = flights.filter(byYear); selected = Math.max(0,filtered.findIndex(f => f === focusFlight));
     progress = filtered.length ? .42 : 0;
-    drawSelection({scroll:!!focusFlight}); updateMetrics(); drawLog();
+    drawSelection({scroll:!!focusFlight});
+    updateMetrics();
+    if (!$('log-view').hidden) drawLog();
     if (!$('statistics-view').hidden) drawStatistics();
   }
   function drawStatistics() {
@@ -237,6 +239,27 @@
     select.value = value;
     if (select.value !== value) select.add(new Option(label,value,true,true));
   }
+  function matchingLogRows(byAir, airport, modelKey) {
+    const terms = $('search').value.toLocaleLowerCase().match(/\S+/g) || [];
+    const matches = [];
+
+    // Keep the source index so each filtered row can open its original flight on the map.
+    (byAir ? flights : ground).forEach((row,index) => {
+      if (!byYear(row)) return;
+      if (byAir && airport && row.from !== airport && row.to !== airport) return;
+      if (byAir && modelKey && aircraftLabel(row.aircraftModel).toLowerCase() !== modelKey) return;
+      if (terms.length) {
+        const fields = [
+          row.from, row.to, row.reason, row.departure, row.arrival, dateText(row.departure,true)
+        ];
+        if (byAir) fields.push(cityPair(row), row.flightNumber, row.aircraftModel);
+        const text = fields.join(' ').toLocaleLowerCase();
+        if (!terms.every(term => text.includes(term))) return;
+      }
+      matches.push({row,index});
+    });
+    return matches;
+  }
   function drawLog() {
     const byAir = logMode === 'flight';
     $('mode-flight').setAttribute('aria-pressed',byAir); $('mode-ground').setAttribute('aria-pressed',!byAir);
@@ -247,11 +270,7 @@
     $('log-statistics-link').hidden = !airport && !aircraft;
     syncLogFilter('log-airport',airport,airportLabel(airport));
     syncLogFilter('log-aircraft',modelKey,aircraft);
-    const text = $('search').value.trim().toLocaleLowerCase();
-    const rows = (byAir ? flights : ground).map((row,index) => ({row,index})).filter(({row:f}) => byYear(f) &&
-      (!byAir || ((!airport || f.from === airport || f.to === airport) &&
-        (!modelKey || aircraftLabel(f.aircraftModel).toLowerCase() === modelKey))) &&
-      (!text || [f.from,f.to,f.flightNumber,f.aircraftModel,f.reason,f.departure,f.arrival,dateText(f.departure,true),byAir?cityPair(f):''].join(' ').toLocaleLowerCase().includes(text)));
+    const rows = matchingLogRows(byAir,airport,modelKey);
     $('log-head').innerHTML = byAir ? '<tr><th>#</th><th>Route</th><th>Flight number</th><th>Aircraft model</th><th>Travel reason</th><th>Departure</th><th>Arrival</th><th><span class="sr-only">Map</span></th></tr>' : '<tr><th>Trip</th><th>From</th><th>To</th><th>Travel reason</th><th>Departure</th><th>Arrival</th></tr>';
     $('log-body').innerHTML = rows.map(({row:f,index}) => {
       const route = byAir ? '<td><div class="inline-route">'+escape(f.from)+icon('arrow')+escape(f.to)+'</div><span class="route-sub">'+escape(cityPair(f))+'</span></td>' : '<td>'+escape(f.from)+'</td><td>'+escape(f.to)+'</td>';
